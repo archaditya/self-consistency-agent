@@ -1,6 +1,11 @@
-import { OpenAI } from "openai"; ``
+import { OpenAI } from "openai";
 import { Anthropic } from '@anthropic-ai/sdk';
 import readline from "readline";
+
+if (!process.env.OPENAI_API_KEY || !process.env.ANTHROPIC_API_KEY) {
+    console.error("Please set OPENAI_API_KEY and ANTHROPIC_API_KEY before running this script.");
+    process.exit(1);
+}
 
 const openaiClient = new OpenAI();
 const anthropicClient = new Anthropic();
@@ -96,28 +101,31 @@ const rl = readline.createInterface({
 })
 
 rl.question("Whats in your mind? ", async (question) => {
-    // Add user message to messages array
-    messages.push({
-        role: "user", content: question,
-    })
+    try {
+        // Add user message to messages array
+        messages.push({
+            role: "user", content: question,
+        })
 
-    const [openaiGPT4Response, anthropicResponse, openaiGPT3Response] = await Promise.all([
-        openAIGPT4Turbo(messages),
-        anthropicModel(messages),
-        openAIGPT5(messages)
-    ])
+        const [openaiGPT4Response, anthropicResponse, openaiGPT3Response] = await Promise.all([
+            openAIGPT4Turbo(messages),
+            anthropicModel(messages),
+            openAIGPT5(messages)
+        ])
 
-    const finalResponseFromValidator = await finalResponse([
-        openaiGPT4Response,
-        anthropicResponse.output_text,
-        openaiGPT3Response
-    ])
+        const finalResponseFromValidator = await finalResponse([
+            openaiGPT4Response,
+            anthropicResponse,
+            openaiGPT3Response
+        ])
 
-    // console.log("OpenAI GPT-4 Turbo Response: ", openaiGPT4Response);
-    // console.log("Anthropic Response: ", anthropicResponse.output_text);
-    // console.log("OpenAI GPT-5.5 Mini Response: ", openaiGPT3Response);
-    console.log("Final Response from Validator: ", finalResponseFromValidator.output_text);
-
-    readline.close();
-
+        // console.log("OpenAI GPT-4 Turbo Response: ", openaiGPT4Response);
+        // console.log("Anthropic Response: ", anthropicResponse);
+        // console.log("OpenAI GPT-5.5 Mini Response: ", openaiGPT3Response);
+        console.log("Final Response from Validator: ", finalResponseFromValidator);
+    } catch (error) {
+        console.error("An error occurred:", error.message);
+    } finally {
+        rl.close();
+    }
 })
